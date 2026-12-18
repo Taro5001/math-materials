@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <style>
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -20,40 +21,52 @@
     font-weight: 600;
     padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
   }
-  main { max-width: 880px; margin: 0 auto; padding: 20px 18px 40px; }
+  /* tablet-first 3 columns: problems | board | controls */
+  main {
+    max-width: 1280px; margin: 0 auto; padding: 16px;
+    display: grid; gap: 18px; align-items: start;
+    grid-template-columns: 168px minmax(0, 1fr) 200px;
+  }
+  .center { min-width: 0; }
+  .side-title { font-size: 19px; margin: 2px 0 10px; color: #444; }
 
-  .lead { font-size: 19px; margin: 2px 0 14px; }
-  .lead .blue { color: #0072b2; }
-
-  /* problem tabs */
-  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  /* problem list (left, vertical) */
+  .tabs { display: flex; flex-direction: column; gap: 10px; }
   .tabs button {
-    font: inherit; font-size: 18px; cursor: pointer;
-    min-height: 48px; padding: 8px 16px;
+    font: inherit; font-size: 20px; cursor: pointer; text-align: left;
+    width: 100%; min-height: 58px; padding: 10px 16px;
     background: #fff; color: #111;
-    border: 2px solid #111; border-radius: 999px;
+    border: 2px solid #111; border-radius: 14px;
+    touch-action: manipulation;
   }
   .tabs button[aria-selected="true"] { background: #0072b2; border-color: #0072b2; color: #fff; }
   .tabs button:focus-visible, .controls button:focus-visible, .subcontrols button:focus-visible {
     outline: 3px solid #0072b2; outline-offset: 2px;
   }
 
-  .statement { font-size: clamp(24px, 6vw, 34px); margin: 0 0 6px; line-height: 1.35; }
+  .statement { font-size: clamp(21px, 2.9vw, 33px); margin: 2px 0 6px; line-height: 1.35; }
   .statement .note { font-size: .62em; color: #444; }
-  .math { font-family: "Times New Roman", "STIX Two Math", serif; font-style: italic; letter-spacing: .01em; }
-  .math sup { font-size: .58em; }
+  /* textbook math: upright digits/operators, math-italic variables */
+  .math {
+    font-family: "KaTeX_Main", "STIX Two Math", "Times New Roman", serif;
+    font-style: normal; font-weight: 400; letter-spacing: .01em;
+  }
+  .math .var, .board .var {
+    font-family: "KaTeX_Math", "STIX Two Math", "Times New Roman", serif;
+    font-style: italic;
+  }
+  .math sup, .board sup { font-size: .62em; line-height: 0; }
 
   /* long-division board */
   .board-wrap { display: flex; justify-content: center; padding: 14px 0 6px; }
   .board {
     display: grid;
-    font-family: "Times New Roman", "STIX Two Math", serif;
-    font-style: italic;
-    line-height: 1.28;
-    font-size: clamp(26px, 8vw, 42px);
+    font-family: "KaTeX_Main", "STIX Two Math", "Times New Roman", serif;
+    font-style: normal; font-weight: 400;
+    line-height: 1.32;
+    font-size: min(44px, 4.1vw);
   }
-  .board[data-cols="4"] { font-size: clamp(22px, 6.4vw, 38px); }
-  .board sup { font-size: .58em; }
+  .board[data-cols="4"] { font-size: min(38px, 3.5vw); }
   .cell { text-align: right; padding: 1px .22em; white-space: nowrap; }
   .cell.divisor { padding-right: .12em; }
   .cell.dividend { border-top: 3px solid #111; }
@@ -67,80 +80,120 @@
   /* explanation */
   .explain {
     background: #e9f3f9; border-radius: 14px;
-    font-size: clamp(20px, 5vw, 25px); line-height: 1.55;
+    font-size: clamp(19px, 2.3vw, 24px); line-height: 1.55;
     padding: 16px 20px; margin: 16px 0 0; min-height: 3.4em;
   }
-  .explain .math { font-size: 1.04em; }
+  .explain .math { font-size: 1.12em; }
+  .statement .math, .answer .math { font-size: 1.08em; }
 
   /* answer / check */
   .answer {
     border: 3px solid #0072b2; border-radius: 14px;
     padding: 16px 20px; margin-top: 16px;
-    font-size: clamp(21px, 5.4vw, 28px); line-height: 1.6;
+    font-size: clamp(20px, 2.5vw, 27px); line-height: 1.6; overflow-wrap: break-word;
   }
   .answer .check { font-size: .86em; }
   .answer[hidden] { display: none; }
   .answer .blue { color: #0072b2; }
 
-  /* controls */
-  .progress { display: flex; align-items: center; gap: 12px; margin: 22px 0 10px; font-size: 17px; color: #444; }
-  .progress .bar { flex: 1; height: 8px; background: #e3e3e3; border-radius: 999px; overflow: hidden; }
+  /* controls (right column, vertical, finger-sized) */
+  .side { position: sticky; top: 16px; }
+  .progress { margin: 0 0 14px; font-size: 18px; color: #444; }
+  .progress .bar { height: 10px; margin-top: 8px; background: #e3e3e3; border-radius: 999px; overflow: hidden; }
   .progress .fill { height: 100%; background: #0072b2; border-radius: 999px; transition: width .3s ease; }
   @media (prefers-reduced-motion: reduce) { .progress .fill { transition: none; } }
 
-  .controls { display: flex; gap: 12px; }
+  .controls { display: flex; flex-direction: column; gap: 12px; }
   .controls button {
-    font: inherit; font-size: 22px; cursor: pointer;
-    min-height: 60px; border-radius: 14px; padding: 10px 18px;
+    font: inherit; font-size: 23px; cursor: pointer; width: 100%;
+    min-height: 68px; border-radius: 14px; padding: 12px 16px;
+    touch-action: manipulation;
   }
-  #backBtn { flex: 1; background: #fff; color: #111; border: 2px solid #111; }
-  #nextBtn { flex: 2; background: #0072b2; color: #fff; border: 2px solid #0072b2; }
+  #nextBtn { min-height: 92px; font-size: 26px; background: #0072b2; color: #fff; border: 2px solid #0072b2; }
+  #backBtn { background: #fff; color: #111; border: 2px solid #111; }
   .controls button:disabled { opacity: .35; cursor: default; }
 
-  .subcontrols { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .subcontrols { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
   .subcontrols button {
-    font: inherit; font-size: 17px; cursor: pointer;
-    min-height: 44px; padding: 6px 14px;
-    background: none; border: none; color: #0072b2; text-decoration: underline;
+    font: inherit; font-size: 19px; cursor: pointer; width: 100%;
+    min-height: 58px; padding: 10px 14px;
+    background: #fff; border: 2px solid #0072b2; border-radius: 14px; color: #0072b2;
+    touch-action: manipulation;
+  }
+
+  /* tablet portrait / narrow embed: keep 3 columns, slimmer sides */
+  @media (max-width: 920px) {
+    main { grid-template-columns: 136px minmax(0, 1fr) 172px; gap: 12px; padding: 12px; }
+    .tabs button { font-size: 18px; min-height: 54px; padding: 8px 12px; }
+    .controls button { font-size: 21px; }
+    #nextBtn { font-size: 23px; }
+  }
+
+  /* phone: stack — problems on top, board, then buttons */
+  @media (max-width: 699px) {
+    main { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 14px 14px 28px; }
+    .side { position: static; }
+    .tabs { flex-direction: row; flex-wrap: wrap; }
+    .tabs button { width: auto; flex: 1 1 30%; text-align: center; font-size: 17px; min-height: 50px; padding: 8px 6px; }
+    .statement { font-size: clamp(22px, 6vw, 30px); }
+    .board { font-size: min(42px, 9vw); }
+    .board[data-cols="4"] { font-size: min(36px, 6.2vw); }
+    .explain { font-size: 20px; }
+    .controls { flex-direction: row; }
+    #backBtn { order: 1; flex: 1; }
+    #nextBtn { order: 2; flex: 2; min-height: 68px; }
+    .subcontrols { flex-direction: row; }
+    .subcontrols button { flex: 1; }
   }
 </style>
 </head>
 <body>
 <main>
-  <p class="lead">問題を選んで、<span class="blue">「次の手順」</span>で筆算を1段ずつ進めよう。</p>
+  <nav class="side" aria-label="問題一覧">
+    <p class="side-title">問題</p>
+    <div class="tabs" role="tablist" aria-orientation="vertical" aria-label="問題を選ぶ" id="tabs"></div>
+  </nav>
 
-  <div class="tabs" role="tablist" aria-label="問題を選ぶ" id="tabs"></div>
+  <section class="center">
+    <h1 class="statement" id="statement"></h1>
 
-  <h1 class="statement" id="statement"></h1>
+    <div class="board-wrap"><div class="board" id="board" aria-label="筆算"></div></div>
 
-  <div class="board-wrap"><div class="board" id="board" aria-label="筆算"></div></div>
+    <p class="explain" id="explain" aria-live="polite"></p>
 
-  <p class="explain" id="explain" aria-live="polite"></p>
+    <div class="answer" id="answer" hidden></div>
+  </section>
 
-  <div class="answer" id="answer" hidden></div>
+  <aside class="side" aria-label="操作">
+    <div class="progress">
+      <span id="progressText"></span>
+      <div class="bar"><div class="fill" id="progressFill"></div></div>
+    </div>
 
-  <div class="progress">
-    <span id="progressText"></span>
-    <div class="bar"><div class="fill" id="progressFill"></div></div>
-  </div>
-
-  <div class="controls">
-    <button id="backBtn" type="button">← 戻る</button>
-    <button id="nextBtn" type="button">次の手順 →</button>
-  </div>
-  <div class="subcontrols">
-    <button id="resetBtn" type="button">最初から</button>
-    <button id="finishBtn" type="button">答えまで表示</button>
-  </div>
+    <div class="controls">
+      <button id="nextBtn" type="button">次の手順 →</button>
+      <button id="backBtn" type="button">← 戻る</button>
+    </div>
+    <div class="subcontrols">
+      <button id="finishBtn" type="button">答えまで表示</button>
+      <button id="resetBtn" type="button">最初から</button>
+    </div>
+  </aside>
 </main>
 
 <script>
 "use strict";
 /* Terms are HTML strings; columns align by degree.
-   quotient: [{col, html}]  col = 0-based term column
+   Missing degrees are written explicitly (0x^2, 0x, + 0).
+   quotient: [{col, html}]  col = dividend column above which the term is written
+   (the leading column of the subtraction it starts, not its own degree column)
    cycles: [{product:[cells], span:[first,last], result:[cells]}]
-   texts: [setup, (product, result) x cycles..., final] */
+   texts: [setup, (quotient term, product+result) x cycles..., final] */
 var M = function (s) { return '<span class="math">' + s + '</span>'; };
+/* variables in math italic, digits/operators upright */
+var mathify = function (html) {
+  return html.replace(/([xy])/g, '<span class="var">$1</span>');
+};
 
 var PROBLEMS = [
 {
@@ -148,17 +201,17 @@ var PROBLEMS = [
   statement: "（1）" + M("x<sup>2</sup> + 4x + 6") + " を " + M("x + 1") + " で割る",
   divisor: "x + 1",
   dividend: ["x<sup>2</sup>", "+ 4x", "+ 6"],
-  quotient: [{col:1, html:"x"}, {col:2, html:"+ 3"}],
+  quotient: [{col:0, html:"x"}, {col:1, html:"+ 3"}],
   cycles: [
     { product:["x<sup>2</sup>", "+ x", ""], span:[0,1], result:["", "3x", "+ 6"] },
     { product:["", "3x", "+ 3"], span:[1,2], result:["", "", "3"] }
   ],
   texts: [
     "最高次の項どうしを見よう。" + M("x<sup>2</sup> ÷ x") + " はいくつ？",
-    "商に " + M("x") + " を立てる。" + M("x(x + 1) = x<sup>2</sup> + x") + " を下に書く。",
-    "引くと " + M("3x") + " が残る。" + M("+ 6") + " を下ろして " + M("3x + 6") + "。",
-    M("3x ÷ x = 3") + " だから、商に " + M("+ 3") + "。" + M("3(x + 1) = 3x + 3") + " を書く。",
-    "引くと " + M("3") + "。次数が割る式より低いので、ここで終わり。",
+    "最高次の項どうしを見て、" + M("x<sup>2</sup> ÷ x = x") + " だから、商に " + M("x") + " を立てる。",
+    "割る式に " + M("x") + " を掛けて下に書く。" + M("x(x + 1) = x<sup>2</sup> + x") + "。横線を引いて引くと " + M("3x") + " が残り、" + M("+ 6") + " を下ろして " + M("3x + 6") + "。",
+    "最高次の項どうしを見て、" + M("3x ÷ x = 3") + " だから、商に " + M("+ 3") + " を立てる。",
+    "割る式に " + M("3") + " を掛けて下に書く。" + M("3(x + 1) = 3x + 3") + "。引くと " + M("3") + "。次数が割る式より低いので、ここで終わり。",
     "商と余りが求まった。検算で確かめよう。"
   ],
   answer: "商 " + M("x + 3") + "、余り " + M("3"),
@@ -169,17 +222,17 @@ var PROBLEMS = [
   statement: "（2）" + M("2x<sup>2</sup> − 3x + 4") + " を " + M("x − 2") + " で割る",
   divisor: "x − 2",
   dividend: ["2x<sup>2</sup>", "− 3x", "+ 4"],
-  quotient: [{col:1, html:"2x"}, {col:2, html:"+ 1"}],
+  quotient: [{col:0, html:"2x"}, {col:1, html:"+ 1"}],
   cycles: [
     { product:["2x<sup>2</sup>", "− 4x", ""], span:[0,1], result:["", "x", "+ 4"] },
     { product:["", "x", "− 2"], span:[1,2], result:["", "", "6"] }
   ],
   texts: [
     "最高次の項どうしを見よう。" + M("2x<sup>2</sup> ÷ x") + " はいくつ？",
-    "商に " + M("2x") + " を立てる。" + M("2x(x − 2) = 2x<sup>2</sup> − 4x") + " を下に書く。",
-    "引くと " + M("−3x − (−4x) = x") + "。" + M("+ 4") + " を下ろして " + M("x + 4") + "。",
-    M("x ÷ x = 1") + " だから、商に " + M("+ 1") + "。" + M("1 × (x − 2) = x − 2") + " を書く。",
-    "引くと " + M("6") + "。次数が割る式より低いので、ここで終わり。",
+    "最高次の項どうしを見て、" + M("2x<sup>2</sup> ÷ x = 2x") + " だから、商に " + M("2x") + " を立てる。",
+    "割る式に " + M("2x") + " を掛けて下に書く。" + M("2x(x − 2) = 2x<sup>2</sup> − 4x") + "。引くと " + M("−3x − (−4x) = x") + " で、" + M("+ 4") + " を下ろして " + M("x + 4") + "。",
+    "最高次の項どうしを見て、" + M("x ÷ x = 1") + " だから、商に " + M("+ 1") + " を立てる。",
+    "割る式に " + M("1") + " を掛けて下に書く。" + M("1 × (x − 2) = x − 2") + "。引くと " + M("6") + "。次数が割る式より低いので、ここで終わり。",
     "商と余りが求まった。検算で確かめよう。"
   ],
   answer: "商 " + M("2x + 1") + "、余り " + M("6"),
@@ -190,7 +243,7 @@ var PROBLEMS = [
   statement: "（3）" + M("x<sup>3</sup> + 2x<sup>2</sup> + 3x + 4") + " を " + M("x + 1") + " で割る",
   divisor: "x + 1",
   dividend: ["x<sup>3</sup>", "+ 2x<sup>2</sup>", "+ 3x", "+ 4"],
-  quotient: [{col:1, html:"x<sup>2</sup>"}, {col:2, html:"+ x"}, {col:3, html:"+ 2"}],
+  quotient: [{col:0, html:"x<sup>2</sup>"}, {col:1, html:"+ x"}, {col:2, html:"+ 2"}],
   cycles: [
     { product:["x<sup>3</sup>", "+ x<sup>2</sup>", "", ""], span:[0,1], result:["", "x<sup>2</sup>", "+ 3x", ""] },
     { product:["", "x<sup>2</sup>", "+ x", ""], span:[1,2], result:["", "", "2x", "+ 4"] },
@@ -198,12 +251,12 @@ var PROBLEMS = [
   ],
   texts: [
     "最高次の項どうしを見よう。" + M("x<sup>3</sup> ÷ x") + " はいくつ？",
-    "商に " + M("x<sup>2</sup>") + " を立てる。" + M("x<sup>2</sup>(x + 1) = x<sup>3</sup> + x<sup>2</sup>") + " を下に書く。",
-    "引くと " + M("x<sup>2</sup>") + " が残る。" + M("+ 3x") + " を下ろして " + M("x<sup>2</sup> + 3x") + "。",
-    M("x<sup>2</sup> ÷ x = x") + " だから、商に " + M("+ x") + "。" + M("x(x + 1) = x<sup>2</sup> + x") + " を書く。",
-    "引くと " + M("2x") + " が残る。" + M("+ 4") + " を下ろして " + M("2x + 4") + "。",
-    M("2x ÷ x = 2") + " だから、商に " + M("+ 2") + "。" + M("2(x + 1) = 2x + 2") + " を書く。",
-    "引くと " + M("2") + "。次数が割る式より低いので、ここで終わり。",
+    "最高次の項どうしを見て、" + M("x<sup>3</sup> ÷ x = x<sup>2</sup>") + " だから、商に " + M("x<sup>2</sup>") + " を立てる。",
+    "割る式に " + M("x<sup>2</sup>") + " を掛けて下に書く。" + M("x<sup>2</sup>(x + 1) = x<sup>3</sup> + x<sup>2</sup>") + "。引くと " + M("x<sup>2</sup>") + " が残り、" + M("+ 3x") + " を下ろして " + M("x<sup>2</sup> + 3x") + "。",
+    "最高次の項どうしを見て、" + M("x<sup>2</sup> ÷ x = x") + " だから、商に " + M("+ x") + " を立てる。",
+    "割る式に " + M("x") + " を掛けて下に書く。" + M("x(x + 1) = x<sup>2</sup> + x") + "。引くと " + M("2x") + " が残り、" + M("+ 4") + " を下ろして " + M("2x + 4") + "。",
+    "最高次の項どうしを見て、" + M("2x ÷ x = 2") + " だから、商に " + M("+ 2") + " を立てる。",
+    "割る式に " + M("2") + " を掛けて下に書く。" + M("2(x + 1) = 2x + 2") + "。引くと " + M("2") + "。次数が割る式より低いので、ここで終わり。",
     "商と余りが求まった。検算で確かめよう。"
   ],
   answer: "商 " + M("x<sup>2</sup> + x + 2") + "、余り " + M("2"),
@@ -214,7 +267,7 @@ var PROBLEMS = [
   statement: "（4）" + M("2x<sup>3</sup> − 3x<sup>2</sup> + 4x − 5") + " を " + M("x − 2") + " で割る",
   divisor: "x − 2",
   dividend: ["2x<sup>3</sup>", "− 3x<sup>2</sup>", "+ 4x", "− 5"],
-  quotient: [{col:1, html:"2x<sup>2</sup>"}, {col:2, html:"+ x"}, {col:3, html:"+ 6"}],
+  quotient: [{col:0, html:"2x<sup>2</sup>"}, {col:1, html:"+ x"}, {col:2, html:"+ 6"}],
   cycles: [
     { product:["2x<sup>3</sup>", "− 4x<sup>2</sup>", "", ""], span:[0,1], result:["", "x<sup>2</sup>", "+ 4x", ""] },
     { product:["", "x<sup>2</sup>", "− 2x", ""], span:[1,2], result:["", "", "6x", "− 5"] },
@@ -222,12 +275,12 @@ var PROBLEMS = [
   ],
   texts: [
     "最高次の項どうしを見よう。" + M("2x<sup>3</sup> ÷ x") + " はいくつ？",
-    "商に " + M("2x<sup>2</sup>") + " を立てる。" + M("2x<sup>2</sup>(x − 2) = 2x<sup>3</sup> − 4x<sup>2</sup>") + " を下に書く。",
-    "引くと " + M("−3x<sup>2</sup> − (−4x<sup>2</sup>) = x<sup>2</sup>") + "。" + M("+ 4x") + " を下ろして " + M("x<sup>2</sup> + 4x") + "。",
-    M("x<sup>2</sup> ÷ x = x") + " だから、商に " + M("+ x") + "。" + M("x(x − 2) = x<sup>2</sup> − 2x") + " を書く。",
-    "引くと " + M("4x − (−2x) = 6x") + "。" + M("− 5") + " を下ろして " + M("6x − 5") + "。",
-    M("6x ÷ x = 6") + " だから、商に " + M("+ 6") + "。" + M("6(x − 2) = 6x − 12") + " を書く。",
-    "引くと " + M("7") + "。次数が割る式より低いので、ここで終わり。",
+    "最高次の項どうしを見て、" + M("2x<sup>3</sup> ÷ x = 2x<sup>2</sup>") + " だから、商に " + M("2x<sup>2</sup>") + " を立てる。",
+    "割る式に " + M("2x<sup>2</sup>") + " を掛けて下に書く。" + M("2x<sup>2</sup>(x − 2) = 2x<sup>3</sup> − 4x<sup>2</sup>") + "。引くと " + M("−3x<sup>2</sup> − (−4x<sup>2</sup>) = x<sup>2</sup>") + " で、" + M("+ 4x") + " を下ろして " + M("x<sup>2</sup> + 4x") + "。",
+    "最高次の項どうしを見て、" + M("x<sup>2</sup> ÷ x = x") + " だから、商に " + M("+ x") + " を立てる。",
+    "割る式に " + M("x") + " を掛けて下に書く。" + M("x(x − 2) = x<sup>2</sup> − 2x") + "。引くと " + M("4x − (−2x) = 6x") + " で、" + M("− 5") + " を下ろして " + M("6x − 5") + "。",
+    "最高次の項どうしを見て、" + M("6x ÷ x = 6") + " だから、商に " + M("+ 6") + " を立てる。",
+    "割る式に " + M("6") + " を掛けて下に書く。" + M("6(x − 2) = 6x − 12") + "。引くと " + M("7") + "。次数が割る式より低いので、ここで終わり。",
     "商と余りが求まった。検算で確かめよう。"
   ],
   answer: "商 " + M("2x<sup>2</sup> + x + 6") + "、余り " + M("7"),
@@ -236,19 +289,19 @@ var PROBLEMS = [
 {
   label: "問10（5）",
   statement: "（5）" + M("2x<sup>3</sup> + 2x<sup>2</sup> + 3x + 4") + " を " + M("2x<sup>2</sup> − 1") + " で割る",
-  divisor: "2x<sup>2</sup> − 1",
+  divisor: "2x<sup>2</sup> + 0x − 1",
   dividend: ["2x<sup>3</sup>", "+ 2x<sup>2</sup>", "+ 3x", "+ 4"],
-  quotient: [{col:2, html:"x"}, {col:3, html:"+ 1"}],
+  quotient: [{col:0, html:"x"}, {col:1, html:"+ 1"}],
   cycles: [
-    { product:["2x<sup>3</sup>", "", "− x", ""], span:[0,2], result:["", "2x<sup>2</sup>", "+ 4x", "+ 4"] },
-    { product:["", "2x<sup>2</sup>", "", "− 1"], span:[1,3], result:["", "", "4x", "+ 5"] }
+    { product:["2x<sup>3</sup>", "+ 0x<sup>2</sup>", "− x", ""], span:[0,2], result:["", "2x<sup>2</sup>", "+ 4x", "+ 4"] },
+    { product:["", "2x<sup>2</sup>", "+ 0x", "− 1"], span:[1,3], result:["", "", "4x", "+ 5"] }
   ],
   texts: [
-    "割る式が2次式でも考え方は同じ。最高次の項どうし、" + M("2x<sup>3</sup> ÷ 2x<sup>2</sup>") + " はいくつ？",
-    "商に " + M("x") + " を立てる。" + M("x(2x<sup>2</sup> − 1) = 2x<sup>3</sup> − x") + "。" + M("− x") + " は " + M("x") + " の列に書き、" + M("x<sup>2</sup>") + " の列は空ける。",
-    "引くと " + M("2x<sup>2</sup>") + " と " + M("3x − (−x) = 4x") + "。" + M("+ 4") + " を下ろして " + M("2x<sup>2</sup> + 4x + 4") + "。",
-    M("2x<sup>2</sup> ÷ 2x<sup>2</sup> = 1") + " だから、商に " + M("+ 1") + "。" + M("2x<sup>2</sup> − 1") + " を書き、" + M("x") + " の列は空ける。",
-    "引くと " + M("4x + 5") + "。次数1で、割る式の次数2より低いので、ここで終わり。",
+    "割る式は " + M("x") + " の項がないので、" + M("2x<sup>2</sup> + 0x − 1") + " と書いて位置をそろえる。最高次の項どうし、" + M("2x<sup>3</sup> ÷ 2x<sup>2</sup>") + " はいくつ？",
+    "最高次の項どうしを見て、" + M("2x<sup>3</sup> ÷ 2x<sup>2</sup> = x") + " だから、商に " + M("x") + " を立てる。",
+    "割る式に " + M("x") + " を掛けて下に書く。" + M("x(2x<sup>2</sup> + 0x − 1) = 2x<sup>3</sup> + 0x<sup>2</sup> − x") + " で、" + M("x<sup>2</sup>") + " の列には " + M("+ 0x<sup>2</sup>") + " と明記する。引くと " + M("2x<sup>2</sup>") + " と " + M("3x − (−x) = 4x") + " で、" + M("+ 4") + " を下ろして " + M("2x<sup>2</sup> + 4x + 4") + "。",
+    "最高次の項どうしを見て、" + M("2x<sup>2</sup> ÷ 2x<sup>2</sup> = 1") + " だから、商に " + M("+ 1") + " を立てる。",
+    "割る式に " + M("1") + " を掛けて下に書く。" + M("2x<sup>2</sup> + 0x − 1") + " で、" + M("x") + " の列には " + M("+ 0x") + " と明記する。引くと " + M("4x + 5") + "。次数1で、割る式の次数2より低いので、ここで終わり。",
     "商と余りが求まった。検算で確かめよう。"
   ],
   answer: "商 " + M("x + 1") + "、余り " + M("4x + 5"),
@@ -258,19 +311,19 @@ var PROBLEMS = [
   label: "問10（6）",
   statement: "（6）" + M("x<sup>3</sup> − 4x + 1") + " を " + M("x − 2") + " で割る",
   divisor: "x − 2",
-  dividend: ["x<sup>3</sup>", "", "− 4x", "+ 1"],
-  quotient: [{col:1, html:"x<sup>2</sup>"}, {col:2, html:"+ 2x"}],
+  dividend: ["x<sup>3</sup>", "+ 0x<sup>2</sup>", "− 4x", "+ 1"],
+  quotient: [{col:0, html:"x<sup>2</sup>"}, {col:1, html:"+ 2x"}, {col:2, html:"+ 0"}],
   cycles: [
     { product:["x<sup>3</sup>", "− 2x<sup>2</sup>", "", ""], span:[0,1], result:["", "2x<sup>2</sup>", "− 4x", ""] },
-    { product:["", "2x<sup>2</sup>", "− 4x", ""], span:[1,2], result:["", "", "", "1"] }
+    { product:["", "2x<sup>2</sup>", "− 4x", ""], span:[1,2], result:["", "", "0x", "+ 1"] }
   ],
   texts: [
-    M("x<sup>2</sup>") + " の項がないので、その列を空けて書く。最高次の項どうし、" + M("x<sup>3</sup> ÷ x") + " はいくつ？",
-    "商に " + M("x<sup>2</sup>") + " を立てる。" + M("x<sup>2</sup>(x − 2) = x<sup>3</sup> − 2x<sup>2</sup>") + " を下に書く。",
-    "引くと " + M("0 − (−2x<sup>2</sup>) = 2x<sup>2</sup>") + "。" + M("− 4x") + " を下ろして " + M("2x<sup>2</sup> − 4x") + "。",
-    M("2x<sup>2</sup> ÷ x = 2x") + " だから、商に " + M("+ 2x") + "。" + M("2x(x − 2) = 2x<sup>2</sup> − 4x") + " を書く。",
-    "引くと " + M("0") + "。" + M("+ 1") + " を下ろして余り " + M("1") + "。次数が割る式より低いので終わり。",
-    "商と余りが求まった。検算で確かめよう。"
+    M("x<sup>2</sup>") + " の項がないので、" + M("+ 0x<sup>2</sup>") + " と書いて位置をそろえる。最高次の項どうし、" + M("x<sup>3</sup> ÷ x") + " はいくつ？",
+    "最高次の項どうしを見て、" + M("x<sup>3</sup> ÷ x = x<sup>2</sup>") + " だから、商に " + M("x<sup>2</sup>") + " を立てる。",
+    "割る式に " + M("x<sup>2</sup>") + " を掛けて下に書く。" + M("x<sup>2</sup>(x − 2) = x<sup>3</sup> − 2x<sup>2</sup>") + "。引くと " + M("0x<sup>2</sup> − (−2x<sup>2</sup>) = 2x<sup>2</sup>") + " で、" + M("− 4x") + " を下ろして " + M("2x<sup>2</sup> − 4x") + "。",
+    "最高次の項どうしを見て、" + M("2x<sup>2</sup> ÷ x = 2x") + " だから、商に " + M("+ 2x") + " を立てる。",
+    "割る式に " + M("2x") + " を掛けて下に書く。" + M("2x(x − 2) = 2x<sup>2</sup> − 4x") + "。引くと " + M("0x") + " で、" + M("+ 1") + " を下ろして " + M("0x + 1") + "、余り " + M("1") + "。次数が割る式より低いので終わり。",
+    "商の定数項はないので、筆算では " + M("+ 0") + " と明記した。商と余りが求まった。検算で確かめよう。"
   ],
   answer: "商 " + M("x<sup>2</sup> + 2x") + "、余り " + M("1"),
   check: "検算：" + M("x<sup>3</sup> − 4x + 1 = (x − 2)(x<sup>2</sup> + 2x) + 1")
@@ -280,7 +333,7 @@ var PROBLEMS = [
   statement: "問11（2）" + M("x<sup>3</sup> + 2x<sup>2</sup> − 5x − 6") + " を " + M("x + 1") + " で割る",
   divisor: "x + 1",
   dividend: ["x<sup>3</sup>", "+ 2x<sup>2</sup>", "− 5x", "− 6"],
-  quotient: [{col:1, html:"x<sup>2</sup>"}, {col:2, html:"+ x"}, {col:3, html:"− 6"}],
+  quotient: [{col:0, html:"x<sup>2</sup>"}, {col:1, html:"+ x"}, {col:2, html:"− 6"}],
   cycles: [
     { product:["x<sup>3</sup>", "+ x<sup>2</sup>", "", ""], span:[0,1], result:["", "x<sup>2</sup>", "− 5x", ""] },
     { product:["", "x<sup>2</sup>", "+ x", ""], span:[1,2], result:["", "", "− 6x", "− 6"] },
@@ -288,12 +341,12 @@ var PROBLEMS = [
   ],
   texts: [
     "最高次の項どうしを見よう。" + M("x<sup>3</sup> ÷ x") + " はいくつ？",
-    "商に " + M("x<sup>2</sup>") + " を立てる。" + M("x<sup>2</sup>(x + 1) = x<sup>3</sup> + x<sup>2</sup>") + " を下に書く。",
-    "引くと " + M("x<sup>2</sup>") + " が残る。" + M("− 5x") + " を下ろして " + M("x<sup>2</sup> − 5x") + "。",
-    M("x<sup>2</sup> ÷ x = x") + " だから、商に " + M("+ x") + "。" + M("x(x + 1) = x<sup>2</sup> + x") + " を書く。",
-    "引くと " + M("−6x") + " が残る。" + M("− 6") + " を下ろして " + M("−6x − 6") + "。",
-    M("−6x ÷ x = −6") + " だから、商に " + M("− 6") + "。" + M("−6(x + 1) = −6x − 6") + " を書く。",
-    "引くと " + M("0") + "。割り切れたので、余りは " + M("0") + "。",
+    "最高次の項どうしを見て、" + M("x<sup>3</sup> ÷ x = x<sup>2</sup>") + " だから、商に " + M("x<sup>2</sup>") + " を立てる。",
+    "割る式に " + M("x<sup>2</sup>") + " を掛けて下に書く。" + M("x<sup>2</sup>(x + 1) = x<sup>3</sup> + x<sup>2</sup>") + "。引くと " + M("x<sup>2</sup>") + " が残り、" + M("− 5x") + " を下ろして " + M("x<sup>2</sup> − 5x") + "。",
+    "最高次の項どうしを見て、" + M("x<sup>2</sup> ÷ x = x") + " だから、商に " + M("+ x") + " を立てる。",
+    "割る式に " + M("x") + " を掛けて下に書く。" + M("x(x + 1) = x<sup>2</sup> + x") + "。引くと " + M("−6x") + " が残り、" + M("− 6") + " を下ろして " + M("−6x − 6") + "。",
+    "最高次の項どうしを見て、" + M("−6x ÷ x = −6") + " だから、商に " + M("− 6") + " を立てる。",
+    "割る式に " + M("−6") + " を掛けて下に書く。" + M("−6(x + 1) = −6x − 6") + "。引くと " + M("0") + "。割り切れたので、余りは " + M("0") + "。",
     "商と余りが求まった。検算で確かめよう。"
   ],
   answer: "商 " + M("x<sup>2</sup> + x − 6") + "、余り " + M("0"),
@@ -304,7 +357,7 @@ var PROBLEMS = [
   statement: "問12　" + M("2x<sup>3</sup> − 3x<sup>2</sup>y + 4xy<sup>2</sup> − 3y<sup>3</sup>") + " を " + M("x − y") + " で割る <span class=\"note\">（x についての除法、y は定数として扱う）</span>",
   divisor: "x − y",
   dividend: ["2x<sup>3</sup>", "− 3x<sup>2</sup>y", "+ 4xy<sup>2</sup>", "− 3y<sup>3</sup>"],
-  quotient: [{col:1, html:"2x<sup>2</sup>"}, {col:2, html:"− xy"}, {col:3, html:"+ 3y<sup>2</sup>"}],
+  quotient: [{col:0, html:"2x<sup>2</sup>"}, {col:1, html:"− xy"}, {col:2, html:"+ 3y<sup>2</sup>"}],
   cycles: [
     { product:["2x<sup>3</sup>", "− 2x<sup>2</sup>y", "", ""], span:[0,1], result:["", "− x<sup>2</sup>y", "+ 4xy<sup>2</sup>", ""] },
     { product:["", "− x<sup>2</sup>y", "+ xy<sup>2</sup>", ""], span:[1,2], result:["", "", "3xy<sup>2</sup>", "− 3y<sup>3</sup>"] },
@@ -312,12 +365,12 @@ var PROBLEMS = [
   ],
   texts: [
     M("x") + " についての除法で、" + M("y") + " は定数として扱う。最高次の項どうし、" + M("2x<sup>3</sup> ÷ x") + " はいくつ？",
-    "商に " + M("2x<sup>2</sup>") + " を立てる。" + M("2x<sup>2</sup>(x − y) = 2x<sup>3</sup> − 2x<sup>2</sup>y") + " を下に書く。",
-    "引くと " + M("−x<sup>2</sup>y") + " が残る。" + M("+ 4xy<sup>2</sup>") + " を下ろす。",
-    M("−x<sup>2</sup>y ÷ x = −xy") + " だから、商に " + M("− xy") + "。" + M("−xy(x − y) = −x<sup>2</sup>y + xy<sup>2</sup>") + " を書く。",
-    "引くと " + M("3xy<sup>2</sup>") + " が残る。" + M("− 3y<sup>3</sup>") + " を下ろす。",
-    M("3xy<sup>2</sup> ÷ x = 3y<sup>2</sup>") + " だから、商に " + M("+ 3y<sup>2</sup>") + "。" + M("3y<sup>2</sup>(x − y) = 3xy<sup>2</sup> − 3y<sup>3</sup>") + " を書く。",
-    "引くと " + M("0") + "。割り切れたので、余りは " + M("0") + "。",
+    "最高次の項どうしを見て、" + M("2x<sup>3</sup> ÷ x = 2x<sup>2</sup>") + " だから、商に " + M("2x<sup>2</sup>") + " を立てる。",
+    "割る式に " + M("2x<sup>2</sup>") + " を掛けて下に書く。" + M("2x<sup>2</sup>(x − y) = 2x<sup>3</sup> − 2x<sup>2</sup>y") + "。引くと " + M("−x<sup>2</sup>y") + " が残り、" + M("+ 4xy<sup>2</sup>") + " を下ろす。",
+    "最高次の項どうしを見て、" + M("−x<sup>2</sup>y ÷ x = −xy") + " だから、商に " + M("− xy") + " を立てる。",
+    "割る式に " + M("−xy") + " を掛けて下に書く。" + M("−xy(x − y) = −x<sup>2</sup>y + xy<sup>2</sup>") + "。引くと " + M("3xy<sup>2</sup>") + " が残り、" + M("− 3y<sup>3</sup>") + " を下ろす。",
+    "最高次の項どうしを見て、" + M("3xy<sup>2</sup> ÷ x = 3y<sup>2</sup>") + " だから、商に " + M("+ 3y<sup>2</sup>") + " を立てる。",
+    "割る式に " + M("3y<sup>2</sup>") + " を掛けて下に書く。" + M("3y<sup>2</sup>(x − y) = 3xy<sup>2</sup> − 3y<sup>3</sup>") + "。引くと " + M("0") + "。割り切れたので、余りは " + M("0") + "。",
     "商と余りが求まった。検算で確かめよう。"
   ],
   answer: "商 " + M("2x<sup>2</sup> − xy + 3y<sup>2</sup>") + "、余り " + M("0"),
@@ -350,7 +403,7 @@ PROBLEMS.forEach(function (p, i) {
 function totalSteps(p) { return p.texts.length; }
 
 function cell(html, cls) {
-  return '<div class="cell' + (cls ? " " + cls : "") + '">' + (html || "&nbsp;") + "</div>";
+  return '<div class="cell' + (cls ? " " + cls : "") + '">' + (html ? mathify(html) : "&nbsp;") + "</div>";
 }
 
 function render() {
@@ -362,7 +415,7 @@ function render() {
     b.setAttribute("aria-selected", i === current ? "true" : "false");
   });
 
-  statementEl.innerHTML = p.statement;
+  statementEl.innerHTML = mathify(p.statement);
 
   boardEl.dataset.cols = cols;
   boardEl.style.gridTemplateColumns = "auto repeat(" + cols + ", auto)";
@@ -386,9 +439,10 @@ function render() {
   html += cell(p.divisor + " )", "divisor");
   p.dividend.forEach(function (t) { html += cell(t, "dividend"); });
 
-  /* cycles: product row, then result row */
+  /* cycles: quotient term alone first (step 1+2i, above),
+     then product row + subtraction result together (step 2+2i) */
   p.cycles.forEach(function (cy, i) {
-    var pStep = 1 + i * 2;
+    var pStep = 2 + i * 2;
     var rStep = 2 + i * 2;
     html += cell("");
     cy.product.forEach(function (t, c) {
@@ -408,11 +462,11 @@ function render() {
   });
 
   boardEl.innerHTML = html;
-  explainEl.innerHTML = p.texts[step];
+  explainEl.innerHTML = mathify(p.texts[step]);
 
   if (step === last) {
-    answerEl.innerHTML = '<span class="blue">' + p.answer + "</span><br>" +
-      '<span class="check">' + p.check + "</span>";
+    answerEl.innerHTML = mathify('<span class="blue">' + p.answer + "</span><br>" +
+      '<span class="check">' + p.check + "</span>");
     answerEl.hidden = false;
   } else {
     answerEl.hidden = true;
